@@ -1,0 +1,203 @@
+// This is your Prisma schema file
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+enum QuestionType {
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+}
+
+enum ExamSessionStatus {
+  IN_PROGRESS
+  COMPLETED
+  TERMINATED
+}
+
+enum ViolationType {
+  TAB_SWITCH
+  FULLSCREEN_EXIT
+  FACE_NOT_DETECTED
+  MULTIPLE_FACES
+  SUSPICIOUS_BEHAVIOR
+  AUDIO_ANOMALY
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  password      String
+  fullName      String
+  role          Role      @default(STUDENT)
+  phoneNumber   String?
+  address       String?
+  dateOfBirth   DateTime?
+  profileImage  String?
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  examSessions  ExamSession[]
+  certificates  Certificate[]
+  payments      Payment[]
+  assignedExams ExamAssignment[]
+
+  @@index([email])
+  @@index([role])
+}
+
+model Exam {
+  id                String    @id @default(cuid())
+  title             String
+  description       String?
+  duration          Int       // Duration in minutes
+  passingScore      Float     // Percentage required to pass (0-100)
+  price             Float     @default(0)
+  isActive          Boolean   @default(true)
+  requireWebcam     Boolean   @default(true)
+  requireMicrophone Boolean   @default(true)
+  shuffleQuestions  Boolean   @default(true)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  // Relations
+  questions         Question[]
+  examSessions      ExamSession[]
+  certificates      Certificate[]
+  assignments       ExamAssignment[]
+
+  @@index([isActive])
+}
+
+model Question {
+  id            String        @id @default(cuid())
+  examId        String
+  questionText  String
+  questionType  QuestionType  @default(SINGLE_CHOICE)
+  options       Json          // Array of options: [{id: string, text: string}]
+  correctAnswer Json          // Array of correct option IDs
+  points        Float         @default(1)
+  explanation   String?
+  order         Int
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  // Relations
+  exam          Exam          @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  @@index([examId])
+}
+
+model ExamAssignment {
+  id          String    @id @default(cuid())
+  userId      String
+  examId      String
+  assignedAt  DateTime  @default(now())
+  dueDate     DateTime?
+
+  // Relations
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exam        Exam      @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, examId])
+  @@index([userId])
+  @@index([examId])
+}
+
+model ExamSession {
+  id                String              @id @default(cuid())
+  userId            String
+  examId            String
+  status            ExamSessionStatus   @default(IN_PROGRESS)
+  startTime         DateTime            @default(now())
+  endTime           DateTime?
+  score             Float?
+  isPassed          Boolean?
+  answers           Json                // {questionId: selectedOptionIds[]}
+  webcamRecording   String?             // URL to recorded video
+  audioRecording    String?             // URL to recorded audio
+  violationCount    Int                 @default(0)
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  // Relations
+  user              User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exam              Exam                @relation(fields: [examId], references: [id], onDelete: Cascade)
+  violations        Violation[]
+  payment           Payment?
+
+  @@index([userId])
+  @@index([examId])
+  @@index([status])
+}
+
+model Violation {
+  id              String          @id @default(cuid())
+  examSessionId   String
+  type            ViolationType
+  description     String?
+  screenshot      String?         // URL to screenshot
+  timestamp       DateTime        @default(now())
+
+  // Relations
+  examSession     ExamSession     @relation(fields: [examSessionId], references: [id], onDelete: Cascade)
+
+  @@index([examSessionId])
+  @@index([type])
+}
+
+model Certificate {
+  id              String    @id @default(cuid())
+  userId          String
+  examId          String
+  examSessionId   String    @unique
+  certificateUrl  String
+  issuedAt        DateTime  @default(now())
+
+  // Relations
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exam            Exam      @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([examId])
+}
+
+model Payment {
+  id              String        @id @default(cuid())
+  userId          String
+  examSessionId   String        @unique
+  amount          Float
+  status          PaymentStatus @default(PENDING)
+  transactionId   String?       @unique
+  paymentMethod   String?
+  paidAt          DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  // Relations
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  examSession     ExamSession   @relation(fields: [examSessionId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@index([transactionId])
+}
