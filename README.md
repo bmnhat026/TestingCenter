@@ -2,6 +2,12 @@
 
 Ứng dụng thi trực tuyến chuyên nghiệp với tính năng chống gian lận, chấm điểm tự động và cấp chứng nhận.
 
+## 🚀 Demo / Preview Online
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fbmnhat026%2FTestingCenter)
+
+**[📖 Hướng dẫn deploy chi tiết](./DEPLOYMENT.md)**
+
 ## Tính năng
 
 ### Dành cho học viên
@@ -114,6 +120,27 @@ npm start
 ```
 
 Truy cập: http://localhost:3000
+
+## 🌐 Deploy lên Vercel (Production)
+
+Để preview ứng dụng trực tuyến, xem hướng dẫn chi tiết tại: **[DEPLOYMENT.md](./DEPLOYMENT.md)**
+
+### Quick Deploy (1-Click)
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fbmnhat026%2FTestingCenter)
+
+**Các bước nhanh:**
+1. Click nút "Deploy with Vercel" ở trên
+2. Đăng nhập GitHub và cho phép Vercel
+3. Tạo PostgreSQL database (khuyên dùng [Neon.tech](https://neon.tech) - free)
+4. Thêm environment variables:
+   - `DATABASE_URL` - Connection string từ Neon
+   - `NEXTAUTH_SECRET` - Random string 32+ ký tự
+   - `JWT_SECRET` - Random string 32+ ký tự
+   - `NEXTAUTH_URL` - URL Vercel của bạn (vd: https://your-app.vercel.app)
+5. Deploy và chờ 2-3 phút
+6. Chạy database migration (xem DEPLOYMENT.md)
+7. Truy cập app và đăng ký tài khoản admin!
 
 ## Cấu trúc thư mục
 
